@@ -38,7 +38,7 @@ test('the story checks notice broken entries', () => {
 });
 
 test('the stories leave the main list alone', () => {
-  assert.equal(TM.entries.length, 990);
+  assert.equal(TM.entries.length, 991);
   assert.ok(TM.entries.every(e => TM.TYPES.includes(e.type)));
   assert.ok(TM.story.every(e => !TM.byId.has(e.id)));
   for (const id of TM.FGO_HEADINGS) assert.ok(TM.byId.has(id), id);
@@ -62,7 +62,7 @@ test('both languages have the same interface text', () => {
 // Every title from the handwritten notebook, as [words to search for, series or null].
 const NOTEBOOK = `Carnival Phantasm;Take-Moon;All Around TYPE-MOON manga;All Around TYPE-MOON drama;Stardust Operetta;10th Anniversary Phantasm;10th Anniversary Drama CD
 Chibi Chuki;Back Alley Satsuki;Streaming Servants;Tmitter;Hana no Miyako;Hana no Miyako Legends;Girls Work;World Conquest Zvezda Plot;Zvezda Plot manga;Katatsuki Kouhon
-428;Canaan anime;Canaan manga;Canaan Sfill;Canaan light novel;Yuusha-bu Tadaima Katsudouchuu;Seena;Koori no Hana;Mahoutsukai no Yoru manuscript;Information Vol 1
+428;Canaan anime;Canaan manga;Canaan Sfill;Canaan light novel;Yuusha-bu Tadaima Katsudouchuu;Seena;Koori no Hana;Mahoutsukai no Yoru manuscript;Information Vol 1;Hunting Demons
 Angel Voice;Clowick Canaan-vail;Notes;The Maid-san is a Witch;Valkyria;Lucky Maid-S;You-God;Information R-Capia;Tsuki no Sango;Tsuki no Sango manga;DDD;Room of the April Witch;Fire Girl
 Starlit Marmalade drama;Starlit Marmalade manga;Hibichika Time;Ahnenerbe DJ;Clock Tower 2015;Mahoutsukai no Yoru;Adventure of First Love;Morning Scenery;Mahoutsukai no Yoru film
 Melty Blood Official Strategy;Mahoutsukai no Yoru novel;Mahoutsukai no Yoru manga;Witch Records;Nursery Rhyme;Witchcraft
