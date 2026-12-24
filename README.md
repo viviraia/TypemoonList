@@ -10,6 +10,15 @@ Double-click `index.html`. Nothing needs installing. The two web fonts load from
 
 To put it online, upload `index.html`, `css`, `js` and `data` to any static host.
 
+## Fate/Grand Order mode
+
+The switch at the top left goes from **All works** to **Fate/Grand Order**, which counts the game on its own: every story chapter and event story, grouped by part, plus the manga, anime, songs and books around it.
+
+- The full list and its total stay the same. Chapters and events count only in this mode.
+- Works that appear in both lists share one record, so ticking one updates both.
+- **Japan / English** chooses which release to count. Stories not out in English yet are shown but stay out of that total.
+- Only events with their own story are listed. Reruns, replays, login campaigns and battle-only events are left out, and so are the arcade game's own events.
+
 ## Your progress
 
 Status, score, note and finish date are saved in the browser on this computer. Clearing the browser's site data erases them, so use **Backup** now and then to download a file you can load again later, on this or another device.
@@ -34,6 +43,23 @@ Entries are in `data/`, one file per series. Copy an existing one and change it:
 - `verified: false` shows "needs checking" on the page.
 - The allowed values for `series`, `type`, `official`, `release` and `english` are in `js/catalogue.js`.
 
+### Add a Fate/Grand Order chapter or event
+
+These are in `data/fgo-story.js`, in the order they came out in Japan:
+
+```js
+{ id: 'fgo-event-saber-wars', title: 'Saber Wars: The Caliburn Awakens', titleJa: 'SABER WARS',
+  type: 'story-event', part: 'part-1', date: '2016-01-20', dateEn: '2018-01-04',
+  desc: { en: 'One or two sentences.', pt: 'Uma ou duas frases.' },
+  source: 'https://...' },
+```
+
+- `type` is `story-chapter` or `story-event`.
+- `part` is `part-1`, `part-1-5`, `part-2`, `ordeal-call` or `after-time`.
+- `date` is the full Japanese release date. Add `dateEn` when the story comes out in English.
+- `dateEnd` and `dateEndEn` are for stories released in instalments.
+- A new part also needs its name in `js/i18n.js` and a place in `TM.FGO_PARTS` in `js/catalogue.js`.
+
 ## Check your changes
 
 With [Node.js](https://nodejs.org) installed:
@@ -47,4 +73,4 @@ node --test
 
 ## Sources
 
-Facts were gathered mainly from the TYPE-MOON Wiki, plus Japanese Wikipedia, publisher pages and event listings. Each entry links to its source. The descriptions were written for this project.
+Facts were gathered mainly from the TYPE-MOON Wiki, plus Japanese Wikipedia, publisher pages and event listings. Fate/Grand Order's chapters and events were also checked against Atlas Academy's copy of the game data. Each entry links to its source. The descriptions were written for this project.

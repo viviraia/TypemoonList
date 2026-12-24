@@ -18,5 +18,16 @@
   const PHASE = { none: 0, planned: 0.14, progress: 0.5, hold: 0.5, done: 1, dropped: 1 };
   const mark = status => small(PHASE[status] || 0, 'mark mark-' + status);
 
-  TM.moon = { litPath, small, mark };
+  // A ring of equal arcs around the moon, clockwise from the top. Each arc is lit from its start by its share.
+  function ringArcs(shares, r) {
+    const slot = (2 * Math.PI) / shares.length, gap = 0.1;
+    const at = a => `${(Math.sin(a) * r).toFixed(2)} ${(-Math.cos(a) * r).toFixed(2)}`;
+    return shares.map((share, i) => {
+      const from = i * slot + gap / 2, length = slot - gap;
+      const arc = f => (f > 0 ? `M${at(from)}A${r} ${r} 0 0 1 ${at(from + length * Math.min(1, f))}` : '');
+      return { track: arc(1), lit: arc(share) };
+    });
+  }
+
+  TM.moon = { litPath, small, mark, ringArcs };
 })(globalThis);

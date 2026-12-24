@@ -19,19 +19,28 @@
   <div class="sky-inner">
     <div class="sky-text">
       <h1 data-t="site.title"></h1>
-      <p class="tagline" data-t="site.tagline"></p>
+      <p class="tagline" data-tm="site.tagline"></p>
       <p class="progress" id="progress" aria-live="polite"></p>
       <p class="moon-says" id="moonSays"></p>
+      <div class="server" id="server" role="group" aria-labelledby="serverLabel" hidden>
+        <span id="serverLabel" data-t="server.label"></span>
+        <span class="switch"><button type="button" data-server="jp" data-t="server.jp"></button><button type="button" data-server="en" data-t="server.en"></button></span>
+      </div>
       <div class="sky-actions">
-        <button type="button" class="button strong" id="pick" data-t="btn.pick"></button>
+        <button type="button" class="button strong" id="pick" data-tm="btn.pick"></button>
         <button type="button" class="button" id="openStats" data-t="btn.stats"></button>
         <button type="button" class="button" id="openData" data-t="btn.data"></button>
       </div>
     </div>
     <div class="big-moon" id="bigMoon" role="img"></div>
-    <div class="sky-prefs">
-      <button type="button" class="link" id="lang" data-t="btn.lang"></button>
-      <button type="button" class="link" id="theme"></button>
+    <div class="sky-top">
+      <div class="switch" id="mode" role="group">
+        <button type="button" data-mode="all" data-t="mode.all"></button><button type="button" data-mode="fgo" data-t="mode.fgo"></button>
+      </div>
+      <div class="sky-prefs">
+        <button type="button" class="link" id="lang" data-t="btn.lang"></button>
+        <button type="button" class="link" id="theme"></button>
+      </div>
     </div>
   </div>
   <nav class="phases" id="phases"></nav>
@@ -86,6 +95,7 @@
 <script src="data/fate-zero.js"></script>
 <script src="data/fate-extra.js"></script>
 <script src="data/fate-grand-order.js"></script>
+<script src="data/fgo-story.js"></script>
 <script src="data/fate-illya.js"></script>
 <script src="data/fate-el-melloi.js"></script>
 <script src="data/fate-other.js"></script>

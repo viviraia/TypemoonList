@@ -10,6 +10,7 @@ for (const f of listed) await import(new URL(f, root));
 
 const FIELDS = ['id', 'title', 'titleJa', 'aliases', 'series', 'type', 'official', 'release', 'date', 'dateEnd', 'writers', 'artists', 'directors',
   'composers', 'studios', 'platforms', 'adult', 'english', 'parent', 'desc', 'source', 'verified', 'index'];
+const STORY_FIELDS = [...FIELDS, 'part', 'dateEn', 'dateEndEn', 'order'];
 const LISTS = ['aliases', 'writers', 'artists', 'directors', 'composers', 'studios', 'platforms'];
 
 function validDate(d) {
@@ -20,7 +21,7 @@ function validDate(d) {
   return t.getUTCMonth() === +m[2] - 1 && t.getUTCDate() === +(m[3] || 1);
 }
 
-export function check(entries = TM.entries) {
+export function check(entries = TM.entries, fields = FIELDS, types = TM.TYPES) {
   const problems = [];
   const byId = new Map();
   for (const e of entries) {
@@ -28,9 +29,9 @@ export function check(entries = TM.entries) {
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(e.id || '')) bad('id must be lower-case words joined by hyphens');
     if (byId.has(e.id)) bad('id is used twice');
     byId.set(e.id, e);
-    for (const k of Object.keys(e)) if (!FIELDS.includes(k) && !k.startsWith('_')) bad(`unknown field "${k}"`);
+    for (const k of Object.keys(e)) if (!fields.includes(k) && !k.startsWith('_')) bad(`unknown field "${k}"`);
     if (!e.title || e.title !== e.title.trim()) bad('title is empty or has stray spaces');
-    for (const [k, allowed] of [['series', TM.SERIES], ['type', TM.TYPES], ['official', TM.OFFICIAL], ['release', TM.RELEASE], ['english', TM.ENGLISH]]) {
+    for (const [k, allowed] of [['series', TM.SERIES], ['type', types], ['official', TM.OFFICIAL], ['release', TM.RELEASE], ['english', TM.ENGLISH]]) {
       if (!allowed.includes(e[k])) bad(`${k} "${e[k]}" is not allowed`);
     }
     for (const k of LISTS) {
@@ -59,12 +60,33 @@ export function check(entries = TM.entries) {
   return problems;
 }
 
+// FGO's chapters and events: the checks above, plus the part, the English dates and the order.
+export function checkStory(story = TM.story) {
+  const problems = check(story, STORY_FIELDS, TM.STORY_TYPES);
+  const parts = TM.FGO_PARTS.filter(p => p !== 'other');
+  let last = '';
+  for (const e of story) {
+    const bad = text => problems.push(`${e.id}: ${text}`);
+    if (TM.byId.has(e.id)) bad('id is already a work in the main list');
+    if (!parts.includes(e.part)) bad(`part "${e.part}" is not allowed`);
+    for (const k of ['dateEn', 'dateEndEn']) if (e[k] !== null && !validDate(e[k])) bad(`${k} "${e[k]}" is not a date`);
+    if (e.dateEndEn && !(e.dateEn && e.dateEndEn >= e.dateEn)) bad('ends before it starts in English');
+    if (!e.date || e.date.length !== 10) { bad('needs a full Japanese date'); continue; }
+    if (e.dateEn && e.dateEn < e.date) bad('is out in English before Japan');
+    if (e.date < last) bad('is out of order, the list follows the Japanese release');
+    last = e.date;
+  }
+  return problems;
+}
+
 export const files = { listed, onDisk: readdirSync(new URL('data/', root)).filter(f => f.endsWith('.js')).map(f => 'data/' + f) };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const problems = check();
+  const problems = [...check(), ...checkStory()];
   for (const f of files.onDisk) if (!files.listed.includes(f)) problems.push(`${f} is not loaded by index.html`);
   console.log(TM.SERIES.map(s => `${s}: ${TM.entries.filter(e => e.series === s).length}`).join('\n'));
   console.log(`${TM.entries.length} entries, ${TM.entries.filter(e => !e.verified).length} need checking, ${TM.entries.filter(e => !e.date).length} have no date`);
+  const count = (part, type) => TM.story.filter(e => e.part === part && e.type === type).length;
+  console.log('FGO mode: ' + TM.FGO_PARTS.filter(p => p !== 'other').map(p => `${p} ${count(p, 'story-chapter')} chapters + ${count(p, 'story-event')} events`).join(', '));
   if (problems.length) { console.error(problems.join('\n') + `\n${problems.length} problems`); process.exitCode = 1; } else console.log('No problems found');
 }

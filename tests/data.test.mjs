@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../js/i18n.js';
 import '../js/filters.js';
-import { check, files } from '../tools/validate.mjs';
+import { check, checkStory, files } from '../tools/validate.mjs';
 
 const TM = globalThis.TM;
 
@@ -20,12 +20,41 @@ test('the checks notice broken entries', () => {
   for (const text of ['used twice', 'opera', 'not a date', 'nobody', 'needs a source', 'description (pt)']) assert.match(found, new RegExp(text.replace(/[()]/g, '\\$&')));
 });
 
+test('the FGO stories pass every check', () => {
+  assert.deepEqual(checkStory(), []);
+  assert.ok(TM.story.filter(e => e.type === 'story-chapter').length >= 30);
+  assert.ok(TM.story.filter(e => e.type === 'story-event').length >= 100);
+  for (const p of TM.FGO_PARTS.filter(p => p !== 'other')) assert.ok(TM.story.some(e => e.part === p && e.type === 'story-chapter'), p);
+});
+
+test('the story checks notice broken entries', () => {
+  const good = { ...TM.story[0] };
+  const broken = [{ ...good, id: 'a' }, { ...good, id: 'a', type: 'manga' }, { ...good, id: 'b', part: 'part-9' }, { ...good, id: 'c', dateEn: '2017-02-31' },
+    { ...good, id: 'd', dateEn: '2017-06-25', dateEndEn: '2017-06-01' }, { ...good, id: 'fate-grand-order' }, { ...good, id: 'e', dateEn: '2014-01-01' },
+    { ...good, id: 'f', date: null }, { ...good, id: 'g', source: '' }, { ...good, id: 'h', date: '2010-01-01' }];
+  const found = checkStory(broken).join('\n');
+  for (const text of ['used twice', 'type "manga"', 'part "part-9"', 'dateEn "2017-02-31" is not a date', 'ends before it starts in English', 'already a work',
+    'out in English before Japan', 'needs a full Japanese date', 'needs a source', 'out of order']) assert.ok(found.includes(text), text);
+});
+
+test('the stories leave the main list alone', () => {
+  assert.equal(TM.entries.length, 990);
+  assert.ok(TM.entries.every(e => TM.TYPES.includes(e.type)));
+  assert.ok(TM.story.every(e => !TM.byId.has(e.id)));
+  for (const id of TM.FGO_HEADINGS) assert.ok(TM.byId.has(id), id);
+});
+
+test('Information Vol. 1 is another name for information R-cadia, not a second work', () => {
+  const found = TM.filters.apply(TM.entries, { ...TM.filters.emptyState(), q: 'Information Vol. 1' }, {});
+  assert.deepEqual(found.map(e => e.id), ['information-r-cadia']);
+});
+
 test('both languages have the same interface text', () => {
   const { en, pt } = TM.i18n.text;
   assert.deepEqual(Object.keys(pt).sort(), Object.keys(en).sort());
   const holes = s => (s.match(/\{\w+\}/g) || []).sort().join();
   for (const k of Object.keys(en)) assert.equal(holes(pt[k]), holes(en[k]), k);
-  const wanted = [...TM.SERIES.map(v => 'series.' + v), ...TM.TYPES.map(v => 'type.' + v), ...TM.OFFICIAL.map(v => 'official.' + v),
+  const wanted = [...TM.SERIES.map(v => 'series.' + v), ...TM.ALL_TYPES.map(v => 'type.' + v), ...TM.FGO_PARTS.map(v => 'partName.' + v), ...TM.OFFICIAL.map(v => 'official.' + v),
     ...TM.RELEASE.map(v => 'release.' + v), ...TM.ENGLISH.map(v => 'english.' + v), ...TM.filters.FACET_KEYS.map(v => 'facet.' + v)];
   for (const k of wanted) assert.ok(en[k], `missing text ${k}`);
 });

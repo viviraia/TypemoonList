@@ -9,6 +9,7 @@
   // Each facet returns the values an entry has. Values within a facet are OR-ed, facets are AND-ed.
   const FACETS = {
     series: e => [e.series],
+    part: e => (e.part ? [e.part] : []),
     type: e => [e.type],
     my: (e, p) => [(p[e.id] && p[e.id].status) || 'none'],
     score: (e, p) => {
@@ -29,9 +30,12 @@
     checked: e => [e.verified ? 'yes' : 'no'],
   };
   const FACET_KEYS = Object.keys(FACETS);
+  // Series only means something in the full list, parts only in FGO mode.
+  const facetKeys = mode => FACET_KEYS.filter(k => k !== (mode === 'fgo' ? 'series' : 'part'));
+  const GROUPS = { all: ['year', 'series', 'type', 'none'], fgo: ['part', 'year', 'type', 'none'] };
 
   const yearOf = e => (e.date ? Number(e.date.slice(0, 4)) : null);
-  const emptyState = () => ({ q: '', from: null, to: null, sort: 'date', dir: 'asc', group: 'year', facets: {} });
+  const emptyState = mode => ({ mode: mode === 'fgo' ? 'fgo' : 'all', q: '', from: null, to: null, sort: 'date', dir: 'asc', group: mode === 'fgo' ? 'part' : 'year', facets: {} });
 
   function searchText(e) {
     if (!e._search) {
@@ -89,7 +93,8 @@
     const score = e => { const s = progress[e.id] && progress[e.id].score; return s === undefined ? null : s; };
     if (state.sort === 'title') return (a, b) => flip * byTitle(a, b);
     if (state.sort === 'score') return (a, b) => withMissing(score(a), score(b), (x, y) => x - y) || byTitle(a, b);
-    return (a, b) => withMissing(a.date || null, b.date || null, text) || byTitle(a, b);
+    const order = (a, b) => (a.order === undefined || b.order === undefined ? 0 : flip * (a.order - b.order));
+    return (a, b) => withMissing(a.date || null, b.date || null, text) || order(a, b) || byTitle(a, b);
   }
 
   const sortEntries = (entries, state, progress) => entries.slice().sort(comparator(state, progress));
@@ -107,7 +112,8 @@
     }
     for (const list of children.values()) list.sort((a, b) => a.index - b.index);
     const keyOf = {
-      year: e => (e.date ? e.date.slice(0, 4) : 'unknown'),
+      year: e => (e.date ? e.date.slice(0, 4) : e.waiting ? 'waiting' : 'unknown'),
+      part: e => e.part,
       series: e => e.series,
       type: e => e.type,
       none: () => 'all',
@@ -121,7 +127,8 @@
     let list = [...groups].map(([key, entries]) => ({ key, entries }));
     if (state.group === 'year') {
       const flip = state.sort === 'date' && state.dir === 'desc' ? -1 : 1;
-      list.sort((a, b) => (a.key === 'unknown') - (b.key === 'unknown') || flip * (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+      const late = k => (k === 'unknown' ? 2 : k === 'waiting' ? 1 : 0);
+      list.sort((a, b) => late(a.key) - late(b.key) || flip * (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
     } else if (order && order[state.group]) {
       const pos = k => { const i = order[state.group].indexOf(k); return i < 0 ? 999 : i; };
       list.sort((a, b) => pos(a.key) - pos(b.key));
@@ -140,27 +147,67 @@
     return { done, total, share: total ? done / total : 0 };
   }
 
+  // Splits one group by type, in the order given.
+  function blocks(entries, order) {
+    const map = new Map();
+    for (const e of entries) {
+      if (!map.has(e.type)) map.set(e.type, []);
+      map.get(e.type).push(e);
+    }
+    return [...map].map(([key, list]) => ({ key, entries: list })).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+  }
+
+  /* FGO mode */
+
+  // What FGO mode counts: the game's stories, as released on the chosen server, and the FGO works from the main list.
+  // The game and its parts are headings there, so they are left out. The originals are not changed.
+  function fgoPool(entries, story, { server, today, headings }) {
+    const skip = new Set(headings);
+    const works = entries.filter(e => e.series === 'fate-grand-order' && !skip.has(e.id))
+      .map(e => ({ ...e, part: 'other', parent: skip.has(e.parent) ? null : e.parent }));
+    const stories = story.map(e => {
+      const en = server === 'en';
+      const date = en ? e.dateEn : e.date;
+      const out = !!date && date <= today;
+      return { ...e, dateJp: e.date, dateEndJp: e.dateEnd, date, dateEnd: en ? e.dateEndEn : e.dateEnd, release: out ? 'released' : 'upcoming',
+        english: e.dateEn && e.dateEn <= today ? 'official' : 'none', waiting: en && !out };
+    });
+    return [...stories, ...works];
+  }
+
+  // The main story is read in order, so the next one is the first that is out and still open.
+  function nextChapter(pool, progress) {
+    const open = pool.filter(e => e.type === 'story-chapter' && e.release === 'released' && !['done', 'dropped'].includes(progress[e.id]?.status));
+    return open.sort((a, b) => a.order - b.order)[0] || null;
+  }
+
+  function partComplete(pool, part, progress) {
+    const chapters = pool.filter(e => e.part === part && e.type === 'story-chapter');
+    return chapters.length > 0 && chapters.every(e => progress[e.id]?.status === 'done');
+  }
+
   function toHash(state) {
-    const base = emptyState();
+    const base = emptyState(state.mode);
     const p = new URLSearchParams();
+    if (state.mode === 'fgo') p.set('mode', 'fgo');
     for (const k of ['q', 'from', 'to', 'sort', 'dir', 'group']) if (state[k] && state[k] !== base[k]) p.set(k, state[k]);
     for (const k of FACET_KEYS) for (const v of state.facets[k] || []) p.append(k, v);
     return p.toString();
   }
 
   function fromHash(hash) {
-    const state = emptyState();
     const p = new URLSearchParams(String(hash || '').replace(/^#/, ''));
+    const state = emptyState(p.get('mode'));
     const year = v => (/^\d{4}$/.test(v || '') ? Number(v) : null);
     state.q = p.get('q') || '';
     state.from = year(p.get('from'));
     state.to = year(p.get('to'));
     if (['date', 'title', 'score'].includes(p.get('sort'))) state.sort = p.get('sort');
     if (p.get('dir') === 'desc') state.dir = 'desc';
-    if (['year', 'series', 'type', 'none'].includes(p.get('group'))) state.group = p.get('group');
-    for (const k of FACET_KEYS) { const v = [...new Set(p.getAll(k))]; if (v.length) state.facets[k] = v; }
+    if (GROUPS[state.mode].includes(p.get('group'))) state.group = p.get('group');
+    for (const k of facetKeys(state.mode)) { const v = [...new Set(p.getAll(k))]; if (v.length) state.facets[k] = v; }
     return state;
   }
 
-  TM.filters = { normalize, FACET_KEYS, emptyState, apply, facetCounts, sortEntries, groupEntries, completion, toHash, fromHash, yearOf };
+  TM.filters = { normalize, FACET_KEYS, GROUPS, facetKeys, emptyState, apply, facetCounts, sortEntries, groupEntries, completion, blocks, fgoPool, nextChapter, partComplete, toHash, fromHash, yearOf };
 })(globalThis);
