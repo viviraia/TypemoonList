@@ -86,7 +86,7 @@ TM.add([
       pt: 'Um livreto inicial sobre a continuação.' },
     source: 'https://typemoon.fandom.com/wiki/The_Adventures_of_Lord_El-Melloi_II_First_material' },
   { id: 'grace-note-volume-1-booklet', title: 'Grace note Volume 1 booklet',
-    series: 'fate-el-melloi', type: 'book', date: '2019', verified: false,
+    series: 'fate-el-melloi', type: 'book', date: '2019-09-04',
     desc: { en: 'The booklet from the first home release.',
       pt: 'O livreto do primeiro volume em vídeo.' },
     source: 'https://typemoon.fandom.com/wiki/Grace_note_Volume_1_booklet' },
