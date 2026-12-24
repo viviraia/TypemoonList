@@ -320,6 +320,7 @@
     for (const b of $('server').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.server === prefs.server);
     $('theme').textContent = t(prefs.theme === 'night' ? 'btn.theme.day' : 'btn.theme.night');
     $('lang').lang = TM.i18n.lang === 'pt' ? 'en' : 'pt-BR';
+    $('checked').textContent = TM.i18n.checkedText(TM.checked, dateText);
     $('q').placeholder = t('search.hint');
     if (document.activeElement !== $('q')) $('q').value = state.q;
     $('filters').setAttribute('aria-label', t('btn.filters'));
@@ -571,6 +572,7 @@
   // Keep two open tabs in step.
   window.addEventListener('storage', ev => { if (ev.key === store.key || ev.key === null) { store.reload(); drawAll(); } });
 
+  TM.settle(today());
   TM.kids = new Map();
   for (const e of TM.entries) if (e.parent) TM.kids.set(e.parent, [...(TM.kids.get(e.parent) || []), e]);
   $('bigMoon').innerHTML = bigMoonSvg();

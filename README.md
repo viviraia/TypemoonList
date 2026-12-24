@@ -8,7 +8,7 @@ This is an unofficial fan project. It is not connected to TYPE-MOON, Notes or an
 
 Double-click `index.html`. Nothing needs installing, and it works offline. The page loads nothing from other sites.
 
-To put it online, upload `index.html`, `css`, `js`, `data` and `fonts` to any static host.
+To put it online, upload `index.html`, `css`, `js`, `data` and `fonts` to any static host, or let GitHub do it: see [Automatic updates](#automatic-updates).
 
 ## Fate/Grand Order mode
 
@@ -61,6 +61,31 @@ These are in `data/fgo-story.js`, in the order they came out in Japan:
 - `dateEnd` and `dateEndEn` are for stories released in instalments.
 - A new part also needs its name in `js/i18n.js` and a place in `TM.FGO_PARTS` in `js/catalogue.js`.
 
+## Automatic updates
+
+Once the project is on GitHub, `.github/workflows/update.yml` runs by itself every Monday at 12:17 UTC, looks for new works, checks everything and publishes the site. GitHub sometimes starts it late. **Run workflow** on the Actions page starts it at any time. Visitors' browsers never contact the sources.
+
+To turn it on, open the repository's **Settings > Pages** and choose **GitHub Actions** as the source.
+
+`node tools/update.mjs` does the same search on this computer, and `--dry` shows what it finds without saving it.
+
+- New Fate/Grand Order chapters and events come from [Atlas Academy](https://atlasacademy.io), and so do English release dates. Everything else comes from the [TYPE-MOON Wiki](https://typemoon.fandom.com), once a page has been listed there for a week.
+- It also corrects the dates of works that are still to come.
+- Everything it finds goes in `data/auto.js` and says "needs checking". The other files are never changed, and anything written there wins.
+- If a source can't be read, its entries stay as they are and the footer shows when it was last read. More than 25 new entries at once stop the run.
+
+**To improve an automatic entry**, write it in the right file in `data/` and keep the same `id`, so nobody's progress is lost. It leaves `data/auto.js` on the next run.
+
+**To reject one**, add it to `tools/skip.json` with a reason: a wiki page by its title under `wiki`, an FGO story by the number in its `id` under `wars`.
+
+Some things still need a person:
+
+- Descriptions, and works the wiki doesn't list.
+- A new part of the game. Until it is added to `TM.FGO_PARTS`, new stories go into the newest part there is.
+- FGO stories that Atlas Academy has no map for, such as Snowfield, and their English dates.
+
+GitHub stops scheduled jobs in a public repository after 60 days without activity. The weekly run saves its date, which counts as activity.
+
 ## Check your changes
 
 With [Node.js](https://nodejs.org) installed:
@@ -74,6 +99,6 @@ node --test
 
 ## Sources
 
-Facts were gathered mainly from the TYPE-MOON Wiki, plus Japanese Wikipedia, publisher pages and event listings. Fate/Grand Order's chapters and events were also checked against Atlas Academy's copy of the game data. Each entry links to its source. The descriptions were written for this project.
+Facts were gathered mainly from the TYPE-MOON Wiki, plus Japanese Wikipedia, publisher pages and event listings. Fate/Grand Order's chapters and events were also checked against Atlas Academy's copy of the game data. Entries link to their source. The descriptions were written for this project.
 
 The fonts are [Shippori Mincho](https://github.com/fontdasu/ShipporiMincho) and [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic), under the SIL Open Font License in `fonts/`.

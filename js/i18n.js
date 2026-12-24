@@ -7,6 +7,8 @@
     'site.unofficial': 'Unofficial fan project, not affiliated with TYPE-MOON or any publisher. All artwork here is original. Titles belong to their owners.',
     'site.sources': 'Facts were gathered mainly from the TYPE-MOON Wiki and Wikipedia; each work links to its source.',
     'site.local': 'Your progress stays in this browser. Export a copy now and then to keep it safe.',
+    'site.checked': 'Last checked for new works: {date}.',
+    'site.checkedTwo': 'Last checked for new works: Fate/Grand Order stories on {fgo}, everything else on {wiki}.',
     'head.progress': '{done} of {total} works finished',
     'head.moon': 'The moon is {pct}% lit',
     'head.new': 'New moon. Finish your first work to light it.',
@@ -110,6 +112,8 @@
     'site.unofficial': 'Projeto de fã, não oficial, sem ligação com a TYPE-MOON ou editoras. Toda a arte daqui é original. Os títulos pertencem aos seus donos.',
     'site.sources': 'Os dados vieram principalmente da TYPE-MOON Wiki e da Wikipédia; cada obra tem um link para a fonte.',
     'site.local': 'Seu progresso fica neste navegador. Exporte uma cópia de vez em quando para não perder nada.',
+    'site.checked': 'Última busca por obras novas: {date}.',
+    'site.checkedTwo': 'Última busca por obras novas: histórias de Fate/Grand Order em {fgo}, o resto em {wiki}.',
     'head.progress': '{done} de {total} obras concluídas',
     'head.moon': 'A lua está {pct}% iluminada',
     'head.new': 'Lua nova. Conclua a primeira obra para iluminá-la.',
@@ -216,6 +220,11 @@
     t(key, vars) {
       const s = text[lang][key] ?? en[key] ?? key;
       return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] ?? m)) : s;
+    },
+    // One date when both sources were read on the same day, two when one of them couldn't be reached lately.
+    checkedText({ fgo, wiki }, show) {
+      if (!fgo || !wiki) return '';
+      return fgo === wiki ? TM.i18n.t('site.checked', { date: show(fgo) }) : TM.i18n.t('site.checkedTwo', { fgo: show(fgo), wiki: show(wiki) });
     },
     // FGO mode has its own wording for some keys and shares the rest.
     modeKey: (mode, key) => (mode === 'fgo' && en['fgo.' + key] ? 'fgo.' + key : key),

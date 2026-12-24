@@ -1,0 +1,23 @@
+{
+  "about": "What tools/update.mjs must not add. wars: FGO map numbers. wiki: page titles. storyWars: the map of a story whose source is not Atlas Academy. fgoSince: older FGO stories were already checked by hand.",
+  "fgoSince": "2026-12-18",
+  "storyWars": {},
+  "wars": {
+    "100": "Listed by hand as fgo-story-fuyuki",
+    "101": "Listed by hand as fgo-story-orleans",
+    "102": "Listed by hand as fgo-story-septem",
+    "103": "Listed by hand as fgo-story-okeanos",
+    "104": "Listed by hand as fgo-story-london",
+    "105": "Listed by hand as fgo-story-e-pluribus-unum",
+    "106": "Listed by hand as fgo-story-camelot",
+    "107": "Listed by hand as fgo-story-babylonia",
+    "301": "Listed by hand as fgo-story-lostbelt-1",
+    "302": "Listed by hand as fgo-story-lostbelt-2",
+    "304": "Listed by hand as fgo-story-lostbelt-4",
+    "306": "Listed by hand as fgo-story-olympus",
+    "309": "The ending of Tunguska, part of fgo-event-tunguska",
+    "401": "The hub map of Ordeal Call, not a story",
+    "406": "Listed by hand as fgo-story-final-chapter-preface. The map itself is empty"
+  },
+  "wiki": {}
+}

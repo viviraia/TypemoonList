@@ -23,7 +23,14 @@
   TM.RELEASE = ['released', 'ongoing', 'upcoming', 'unreleased'];
   TM.ENGLISH = ['official', 'fan', 'none', 'unknown'];
 
-  const fill = raw => ({
+  // Works added by tools/update.mjs have not been read by anyone, so they all say this.
+  TM.AUTO_DESC = {
+    en: 'Added automatically. Nobody has checked or described it yet.',
+    pt: 'Adicionada automaticamente. Ninguém conferiu nem descreveu esta obra ainda.',
+  };
+  TM.checked = { fgo: null, wiki: null };
+
+  const fill = TM.fill = raw => ({
     titleJa: '', aliases: [], official: 'official', release: 'released', date: null, dateEnd: null,
     writers: [], artists: [], directors: [], composers: [], studios: [], platforms: [], adult: false, english: 'unknown', parent: null,
     desc: { en: '', pt: '' }, source: '', verified: true, ...raw,
@@ -45,6 +52,30 @@
       e.index = e.order = TM.story.length;
       TM.story.push(e);
     }
+  };
+
+  // What the weekly job found. Anything written by hand wins: a known id is skipped and only empty fields are filled.
+  TM.auto = function ({ checked, works, stories, patches }) {
+    TM.checked = checked;
+    const taken = new Set([...TM.entries, ...TM.story].map(e => e.id));
+    const own = list => list.filter(e => !taken.has(e.id)).map(e => ({ ...e, desc: TM.AUTO_DESC, verified: false, auto: true }));
+    TM.add(own(works));
+    TM.addStory(own(stories));
+    TM.story.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.order - b.order));
+    TM.story.forEach((e, i) => { e.index = e.order = i; });
+    for (const [id, p] of Object.entries(patches)) {
+      const work = TM.byId.get(id), story = TM.story.find(e => e.id === id);
+      if (work && work.release === 'upcoming' && p.date) work.date = p.date;
+      if (story && !story.dateEn && p.dateEn) {
+        story.dateEn = p.dateEn;
+        if (p.nameEn && ![story.title, ...story.aliases].includes(p.nameEn)) story.aliases = [...story.aliases, p.nameEn];
+      }
+    }
+  };
+
+  // A work announced for a certain day counts as released from that day on.
+  TM.settle = function (today) {
+    for (const e of TM.entries) if (e.release === 'upcoming' && e.date && e.date.length === 10 && e.date <= today) e.release = 'released';
   };
 
   TM.childrenOf = id => TM.entries.filter(e => e.parent === id);

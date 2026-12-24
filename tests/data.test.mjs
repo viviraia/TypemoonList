@@ -38,7 +38,8 @@ test('the story checks notice broken entries', () => {
 });
 
 test('the stories leave the main list alone', () => {
-  assert.equal(TM.entries.length, 991);
+  // Works the Monday job adds are not counted here.
+  assert.equal(TM.entries.filter(e => !e.auto).length, 993);
   assert.ok(TM.entries.every(e => TM.TYPES.includes(e.type)));
   assert.ok(TM.story.every(e => !TM.byId.has(e.id)));
   for (const id of TM.FGO_HEADINGS) assert.ok(TM.byId.has(id), id);
@@ -46,7 +47,7 @@ test('the stories leave the main list alone', () => {
 
 test('Information Vol. 1 is another name for information R-cadia, not a second work', () => {
   const found = TM.filters.apply(TM.entries, { ...TM.filters.emptyState(), q: 'Information Vol. 1' }, {});
-  assert.deepEqual(found.map(e => e.id), ['information-r-cadia']);
+  assert.deepEqual(found.filter(e => !e.auto).map(e => e.id), ['information-r-cadia']);
 });
 
 test('both languages have the same interface text', () => {

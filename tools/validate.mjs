@@ -9,7 +9,7 @@ const listed = [...readFileSync(new URL('index.html', root), 'utf8').matchAll(/s
 for (const f of listed) await import(new URL(f, root));
 
 const FIELDS = ['id', 'title', 'titleJa', 'aliases', 'series', 'type', 'official', 'release', 'date', 'dateEnd', 'writers', 'artists', 'directors',
-  'composers', 'studios', 'platforms', 'adult', 'english', 'parent', 'desc', 'source', 'verified', 'index'];
+  'composers', 'studios', 'platforms', 'adult', 'english', 'parent', 'desc', 'source', 'verified', 'index', 'auto'];
 const STORY_FIELDS = [...FIELDS, 'part', 'dateEn', 'dateEndEn', 'order'];
 const LISTS = ['aliases', 'writers', 'artists', 'directors', 'composers', 'studios', 'platforms'];
 
@@ -85,7 +85,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const problems = [...check(), ...checkStory()];
   for (const f of files.onDisk) if (!files.listed.includes(f)) problems.push(`${f} is not loaded by index.html`);
   console.log(TM.SERIES.map(s => `${s}: ${TM.entries.filter(e => e.series === s).length}`).join('\n'));
-  console.log(`${TM.entries.length} entries, ${TM.entries.filter(e => !e.verified).length} need checking, ${TM.entries.filter(e => !e.date).length} have no date`);
+  console.log(`${TM.entries.length} entries (${TM.entries.filter(e => e.auto).length} automatic), ${TM.entries.filter(e => !e.verified).length} need checking, ${TM.entries.filter(e => !e.date).length} have no date`);
   const count = (part, type) => TM.story.filter(e => e.part === part && e.type === type).length;
   console.log('FGO mode: ' + TM.FGO_PARTS.filter(p => p !== 'other').map(p => `${p} ${count(p, 'story-chapter')} chapters + ${count(p, 'story-event')} events`).join(', '));
   if (problems.length) { console.error(problems.join('\n') + `\n${problems.length} problems`); process.exitCode = 1; } else console.log('No problems found');
