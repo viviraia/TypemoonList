@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full Moon Index</title>
+<meta name="description" content="An unofficial checklist of TYPE-MOON works that keeps your progress in the browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Ccircle r='11' fill='%23101b3b'/%3E%3Cpath d='M0-9A9 9 0 0 1 0 9A4 9 0 0 1 0-9Z' fill='%23f3ebd0'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#list" data-t="skip"></a>
+
+<header class="sky">
+  <svg class="stars" id="stars" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1000 500"></svg>
+  <div class="sky-inner">
+    <div class="sky-text">
+      <h1 data-t="site.title"></h1>
+      <p class="tagline" data-t="site.tagline"></p>
+      <p class="progress" id="progress" aria-live="polite"></p>
+      <p class="moon-says" id="moonSays"></p>
+      <div class="sky-actions">
+        <button type="button" class="button strong" id="pick" data-t="btn.pick"></button>
+        <button type="button" class="button" id="openStats" data-t="btn.stats"></button>
+        <button type="button" class="button" id="openData" data-t="btn.data"></button>
+      </div>
+    </div>
+    <div class="big-moon" id="bigMoon" role="img"></div>
+    <div class="sky-prefs">
+      <button type="button" class="link" id="lang" data-t="btn.lang"></button>
+      <button type="button" class="link" id="theme"></button>
+    </div>
+  </div>
+  <nav class="phases" id="phases"></nav>
+</header>
+
+<div class="layout">
+  <dialog class="filters" id="filters">
+    <div class="filters-head">
+      <h2 data-t="btn.filters"></h2>
+      <button type="button" class="link" id="clearAll" data-t="btn.clear"></button>
+    </div>
+    <div id="facets"></div>
+    <button type="button" class="button strong filters-done" id="filtersDone"></button>
+  </dialog>
+
+  <main id="list" tabindex="-1">
+    <div class="tools">
+      <label class="search"><span class="sr" data-t="search.label"></span>
+        <input type="search" id="q" autocomplete="off" spellcheck="false"></label>
+      <label class="pick-one"><span data-t="sort.label"></span><select id="sort"></select></label>
+      <label class="pick-one"><span data-t="group.label"></span><select id="group"></select></label>
+      <button type="button" class="button" id="openFilters" data-t="btn.filters"></button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <p class="count" id="count" aria-live="polite"></p>
+    <div id="results"></div>
+  </main>
+</div>
+
+<footer>
+  <p data-t="site.unofficial"></p>
+  <p data-t="site.sources"></p>
+  <p data-t="site.local"></p>
+</footer>
+
+<dialog class="panel" id="stats" aria-labelledby="statsTitle"></dialog>
+<dialog class="panel" id="data" aria-labelledby="dataTitle"></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="problem" id="problem" role="alert" hidden></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script src="js/i18n.js"></script>
+<script src="js/moon.js"></script>
+<script src="js/store.js"></script>
+<script src="js/filters.js"></script>
+<script src="js/catalogue.js"></script>
+<script src="data/tsukihime.js"></script>
+<script src="data/melty-blood.js"></script>
+<script src="data/kara-no-kyoukai.js"></script>
+<script src="data/mahoyo.js"></script>
+<script src="data/fate-stay-night.js"></script>
+<script src="data/fate-zero.js"></script>
+<script src="data/fate-extra.js"></script>
+<script src="data/fate-grand-order.js"></script>
+<script src="data/fate-illya.js"></script>
+<script src="data/fate-el-melloi.js"></script>
+<script src="data/fate-other.js"></script>
+<script src="data/notes.js"></script>
+<script src="data/crossover.js"></script>
+<script src="data/related.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
