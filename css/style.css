@@ -86,6 +86,9 @@ button { cursor: pointer; }
 .progress { font-family: var(--serif); font-size: 1.5rem; color: var(--moonlight); margin-top: 1.5rem; font-variant-numeric: tabular-nums; }
 .moon-says { color: var(--quiet); }
 .sky-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
+.safari { display: flex; align-items: center; gap: 1.25rem; max-width: 38rem; margin-top: 1rem; }
+.safari[hidden] { display: none; }
+.safari .link { flex: none; }
 .phases { position: relative; max-width: 78rem; margin: 0 auto; padding: .5rem 1rem 1.25rem; display: flex; flex-wrap: wrap; gap: .25rem; }
 .phase { display: flex; align-items: center; gap: .5rem; background: none; border: 1px solid transparent; border-radius: 99px; padding: .3rem .8rem .3rem .4rem; min-height: 44px; font-size: .95rem; }
 .phase:hover { border-color: var(--line-strong); }

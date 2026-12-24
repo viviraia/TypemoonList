@@ -6,9 +6,9 @@ This is an unofficial fan project. It is not connected to TYPE-MOON, Notes or an
 
 ## Open it
 
-Double-click `index.html`. Nothing needs installing. The two web fonts load from Google Fonts when you are online; without a connection your computer's own fonts are used.
+Double-click `index.html`. Nothing needs installing, and it works offline. The page loads nothing from other sites.
 
-To put it online, upload `index.html`, `css`, `js` and `data` to any static host.
+To put it online, upload `index.html`, `css`, `js`, `data` and `fonts` to any static host.
 
 ## Fate/Grand Order mode
 
@@ -21,7 +21,7 @@ The switch at the top left goes from **All works** to **Fate/Grand Order**, whic
 
 ## Your progress
 
-Status, score, note and finish date are saved in the browser on this computer. Clearing the browser's site data erases them, so use **Backup** now and then to download a file you can load again later, on this or another device.
+Status, score, note and finish date are saved in the browser on this computer. Clearing the browser's site data erases them, so use **Backup** now and then to download a file you can load again later, on this or another device. Safari also deletes it after seven days of use without a visit to the site, so the page shows a reminder there.
 
 Progress is kept separately for each address. If you move from the opened file to a hosted copy, download a backup first and load it there.
 
@@ -41,6 +41,7 @@ Entries are in `data/`, one file per series. Copy an existing one and change it:
 - `date` can be a year, a year and month, or a full date. Leave out anything you don't know.
 - `parent` takes another work's `id` and nests this one under it.
 - `verified: false` shows "needs checking" on the page.
+- Japanese characters the site didn't use before show in the reader's own font, because the files in `fonts/` only hold the ones it needed.
 - The allowed values for `series`, `type`, `official`, `release` and `english` are in `js/catalogue.js`.
 
 ### Add a Fate/Grand Order chapter or event
@@ -74,3 +75,5 @@ node --test
 ## Sources
 
 Facts were gathered mainly from the TYPE-MOON Wiki, plus Japanese Wikipedia, publisher pages and event listings. Fate/Grand Order's chapters and events were also checked against Atlas Academy's copy of the game data. Each entry links to its source. The descriptions were written for this project.
+
+The fonts are [Shippori Mincho](https://github.com/fontdasu/ShipporiMincho) and [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic), under the SIL Open Font License in `fonts/`.

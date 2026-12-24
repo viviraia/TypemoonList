@@ -5,7 +5,7 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff': 'font/woff' };
 const port = Number(process.argv[2]) || 8128;
 
 createServer(async (req, res) => {
@@ -15,6 +15,6 @@ createServer(async (req, res) => {
     // Only the site itself is served, never anything outside the folder or hidden files.
     if (!file.startsWith(root + sep) || !TYPES[extname(file)] || /[\\/]\./.test(file.slice(root.length))) throw new Error('not served');
     const body = await readFile(file);
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] + '; charset=utf-8', 'cache-control': 'no-store' }).end(body);
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] + (extname(file) === '.woff' ? '' : '; charset=utf-8'), 'cache-control': 'no-store' }).end(body);
   } catch (e) { res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found'); }
 }).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}/`));

@@ -316,6 +316,7 @@
     $('mode').setAttribute('aria-label', t('mode.label'));
     for (const b of $('mode').children) b.setAttribute('aria-pressed', b.dataset.mode === state.mode);
     $('server').hidden = !isFgo();
+    $('safari').hidden = !!prefs.safariSeen || !TM.store.mayExpire(navigator);
     for (const b of $('server').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.server === prefs.server);
     $('theme').textContent = t(prefs.theme === 'night' ? 'btn.theme.day' : 'btn.theme.night');
     $('lang').lang = TM.i18n.lang === 'pt' ? 'en' : 'pt-BR';
@@ -516,6 +517,7 @@
     toast(t(isFgo() ? 'msg.next' : 'msg.picked', { title: e.title }));
   };
   $('lang').onclick = () => { TM.i18n.lang = prefs.lang = TM.i18n.lang === 'pt' ? 'en' : 'pt'; savePrefs(); drawAll(); };
+  $('safariOk').onclick = () => { prefs.safariSeen = true; savePrefs(); $('safari').hidden = true; $('openData').focus(); };
   $('theme').onclick = () => { prefs.theme = prefs.theme === 'night' ? 'day' : 'night'; savePrefs(); drawControls(); };
 
   /* Statistics and backup */

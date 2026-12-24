@@ -103,5 +103,8 @@
     };
   }
 
-  TM.store = { createStore, STATUSES, KEY };
+  // Safari deletes what a site saved after seven days of use without a visit, unless it was opened from the home screen.
+  const mayExpire = nav => /^Apple/.test(nav.vendor || '') && !nav.standalone;
+
+  TM.store = { createStore, mayExpire, STATUSES, KEY };
 })(globalThis);
