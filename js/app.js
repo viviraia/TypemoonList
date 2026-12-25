@@ -30,8 +30,6 @@
   try { prefs = JSON.parse(storage.getItem(PREFS)) || {}; } catch (e) { prefs = {}; }
   const savePrefs = () => { try { storage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* only preferences */ } };
   TM.i18n.lang = prefs.lang || (navigator.language || '').slice(0, 2);
-  prefs.theme = prefs.theme === 'day' ? 'day' : 'night';
-
   prefs.server = prefs.server === 'en' ? 'en' : 'jp';
 
   let state = F.fromHash(location.hash);
@@ -310,7 +308,6 @@
 
   function drawControls() {
     document.documentElement.lang = TM.i18n.lang === 'pt' ? 'pt-BR' : 'en';
-    document.documentElement.dataset.theme = prefs.theme;
     for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
     for (const el of document.querySelectorAll('[data-tm]')) el.textContent = tm(el.dataset.tm);
     $('mode').setAttribute('aria-label', t('mode.label'));
@@ -318,7 +315,6 @@
     $('server').hidden = !isFgo();
     $('safari').hidden = !!prefs.safariSeen || !TM.store.mayExpire(navigator);
     for (const b of $('server').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.server === prefs.server);
-    $('theme').textContent = t(prefs.theme === 'night' ? 'btn.theme.day' : 'btn.theme.night');
     $('lang').lang = TM.i18n.lang === 'pt' ? 'en' : 'pt-BR';
     $('checked').textContent = TM.i18n.checkedText(TM.checked, dateText);
     $('q').placeholder = t('search.hint');
@@ -519,7 +515,6 @@
   };
   $('lang').onclick = () => { TM.i18n.lang = prefs.lang = TM.i18n.lang === 'pt' ? 'en' : 'pt'; savePrefs(); drawAll(); };
   $('safariOk').onclick = () => { prefs.safariSeen = true; savePrefs(); $('safari').hidden = true; $('openData').focus(); };
-  $('theme').onclick = () => { prefs.theme = prefs.theme === 'night' ? 'day' : 'night'; savePrefs(); drawControls(); };
 
   /* Statistics and backup */
   const head = (id, key) => `<div class="panel-head"><h2 id="${id}">${esc(t(key))}</h2><button type="button" class="link" data-close>${esc(t('btn.close'))}</button></div>`;
