@@ -9,6 +9,7 @@
   const isMusic = e => e.type === 'song' || e.type === 'album';
 
   // Each facet returns the values an entry has. Values within a facet are OR-ed, facets are AND-ed.
+  // state.facets holds the values to show, state.not the values to hide. Hiding wins.
   const FACETS = {
     series: e => [e.series],
     part: e => (e.part ? [e.part] : []),
@@ -41,7 +42,7 @@
   const yearOf = e => (e.date ? Number(e.date.slice(0, 4)) : null);
   const emptyState = wanted => {
     const mode = Object.hasOwn(GROUPS, wanted || '') ? wanted : 'all';
-    return { mode, q: '', from: null, to: null, sort: 'date', dir: 'asc', group: GROUPS[mode][0], facets: {} };
+    return { mode, q: '', from: null, to: null, sort: 'date', dir: 'asc', group: GROUPS[mode][0], facets: {}, not: {} };
   };
 
   function searchText(e) {
@@ -69,26 +70,43 @@
     return FACETS[key](e, progress).some(v => wanted.includes(v));
   }
 
+  const isHidden = (e, key, hidden, progress) => !!hidden && !!hidden.length && FACETS[key](e, progress).some(v => hidden.includes(v));
+
   function matches(e, state, progress, skipFacet) {
     if (!matchesYears(e, state.from, state.to) || !matchesText(e, state.q)) return false;
-    return FACET_KEYS.every(k => k === skipFacet || matchesFacet(e, k, state.facets[k], progress));
+    return FACET_KEYS.every(k => k === skipFacet || (matchesFacet(e, k, state.facets[k], progress) && !isHidden(e, k, state.not[k], progress)));
   }
 
   const apply = (entries, state, progress) => entries.filter(e => matches(e, state, progress));
 
   // How many works each option would give, taking every other active filter into account.
+  // A hidden option shows how many works it hides.
   function facetCounts(entries, state, progress) {
     const counts = {};
     for (const key of FACET_KEYS) {
-      const m = new Map();
+      const m = new Map(), hidden = state.not[key] || [];
       for (const e of entries) {
         if (!matches(e, state, progress, key)) continue;
-        for (const v of FACETS[key](e, progress)) m.set(v, (m.get(v) || 0) + 1);
+        const values = FACETS[key](e, progress);
+        const hiding = values.filter(v => hidden.includes(v));
+        for (const v of values) if (hiding.every(h => h === v)) m.set(v, (m.get(v) || 0) + 1);
       }
-      for (const v of state.facets[key] || []) if (!m.has(v)) m.set(v, 0);
+      for (const v of [...(state.facets[key] || []), ...hidden]) if (!m.has(v)) m.set(v, 0);
       counts[key] = m;
     }
     return counts;
+  }
+
+  // Adds the value to one list ("facets" shows, "not" hides) or takes it back out. It is never in both.
+  function toggle(state, list, key, value) {
+    const without = values => (values || []).filter(v => v !== value);
+    const next = { ...state, facets: { ...state.facets }, not: { ...state.not } };
+    const had = (state[list][key] || []).includes(value);
+    for (const l of ['facets', 'not']) {
+      const values = l === list && !had ? [...without(state[l][key]), value] : without(state[l][key]);
+      if (values.length) next[l][key] = values; else delete next[l][key];
+    }
+    return next;
   }
 
   function comparator(state, progress) {
@@ -202,7 +220,10 @@
     const p = new URLSearchParams();
     if (state.mode !== 'all') p.set('mode', state.mode);
     for (const k of ['q', 'from', 'to', 'sort', 'dir', 'group']) if (state[k] && state[k] !== base[k]) p.set(k, state[k]);
-    for (const k of FACET_KEYS) for (const v of state.facets[k] || []) p.append(k, v);
+    for (const k of FACET_KEYS) {
+      for (const v of state.facets[k] || []) p.append(k, v);
+      for (const v of state.not[k] || []) p.append('not-' + k, v);
+    }
     return p.toString();
   }
 
@@ -216,9 +237,13 @@
     if (['date', 'title', 'score'].includes(p.get('sort'))) state.sort = p.get('sort');
     if (p.get('dir') === 'desc') state.dir = 'desc';
     if (GROUPS[state.mode].includes(p.get('group'))) state.group = p.get('group');
-    for (const k of facetKeys(state.mode)) { const v = [...new Set(p.getAll(k))]; if (v.length) state.facets[k] = v; }
+    for (const k of facetKeys(state.mode)) {
+      const show = [...new Set(p.getAll(k))], hide = [...new Set(p.getAll('not-' + k))].filter(v => !show.includes(v));
+      if (show.length) state.facets[k] = show;
+      if (hide.length) state.not[k] = hide;
+    }
     return state;
   }
 
-  TM.filters = { normalize, FACET_KEYS, GROUPS, facetKeys, emptyState, apply, facetCounts, sortEntries, groupEntries, completion, blocks, isMusic, musicPool, worksPool, fgoPool, nextChapter, partComplete, toHash, fromHash, yearOf };
+  TM.filters = { normalize, FACET_KEYS, GROUPS, facetKeys, emptyState, apply, facetCounts, toggle, sortEntries, groupEntries, completion, blocks, isMusic, musicPool, worksPool, fgoPool, nextChapter, partComplete, toHash, fromHash, yearOf };
 })(globalThis);

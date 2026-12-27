@@ -96,3 +96,36 @@ test('moon outline: new, half and full', () => {
   assert.match(litPath(1, 10), /A10\.000 10 0 0 1/);
   assert.equal(litPath(5, 10), litPath(1, 10));
 });
+
+test('an excluded value hides every work that has it, even next to an included one', () => {
+  assert.equal(ids(F.apply(list, state({ not: { writer: ['Sanda'] } }), {})), 'ad');
+  assert.equal(ids(F.apply(list, state({ facets: { writer: ['Nasu'] }, not: { writer: ['Sanda'] } }), {})), 'a');
+  assert.equal(ids(F.apply(list, state({ not: { type: ['game'], writer: ['Nasu'] } }), {})), 'c');
+  assert.equal(ids(F.apply(list, state({ not: { my: ['done'] } }), { a: { status: 'done' } })), 'bcd');
+});
+
+test('counts leave out excluded works, and an excluded option shows how many it hides', () => {
+  const counts = F.facetCounts(list, state({ not: { writer: ['Sanda'] } }), {});
+  assert.equal(counts.writer.get('Sanda'), 2);
+  assert.equal(counts.writer.get('Nasu'), 1);
+  assert.equal(counts.type.get('novel'), undefined);
+  assert.equal(counts.type.get('game'), 2);
+  assert.equal(F.facetCounts(list, state({ not: { writer: ['Nobody'] } }), {}).writer.get('Nobody'), 0);
+});
+
+test('a value is included or excluded, never both, and choosing it again clears it', () => {
+  const start = state();
+  const inc = F.toggle(start, 'facets', 'type', 'game');
+  assert.deepEqual([inc.facets, inc.not], [{ type: ['game'] }, {}]);
+  const exc = F.toggle(inc, 'not', 'type', 'game');
+  assert.deepEqual([exc.facets, exc.not], [{}, { type: ['game'] }]);
+  assert.deepEqual(F.toggle(exc, 'not', 'type', 'game'), start);
+  assert.deepEqual(F.toggle(exc, 'not', 'type', 'novel').not, { type: ['game', 'novel'] });
+  assert.deepEqual(start, state());
+});
+
+test('excluded values survive a round trip through the address', () => {
+  const s = state({ facets: { type: ['novel'] }, not: { type: ['game'], writer: ['A & B', 'Nasu'] } });
+  assert.deepEqual(F.fromHash('#' + F.toHash(s)), s);
+  assert.deepEqual(F.fromHash('#type=game&not-type=game&not-part=part-1'), state({ facets: { type: ['game'] } }));
+});

@@ -125,10 +125,10 @@
     moveMoon(c.share);
     $('phases').setAttribute('aria-label', tm('series.strip'));
     const field = stripField();
-    const chosen = state.facets[field] || [];
+    const chosen = state.facets[field] || [], hidden = state.not[field] || [];
     const strip = ORDER[field].filter(v => pool.some(e => e[field] === v)).map(v => ({ v, ...F.completion(pool.filter(e => e[field] === v), all) }));
     $('phases').innerHTML = strip.map(({ v, done, total, share }) =>
-      `<button type="button" class="phase" data-strip="${v}" aria-pressed="${chosen.includes(v)}" title="${esc(t('stats.of', { done, total }))}">${TM.moon.small(share)}${esc(t(`${field}.${v}`))}</button>`).join('');
+      `<button type="button" class="phase${hidden.includes(v) ? ' is-off' : ''}" data-strip="${v}" aria-pressed="${chosen.includes(v)}" title="${esc(t('stats.of', { done, total }))}">${TM.moon.small(share)}${esc(t(`${field}.${v}`))}</button>`).join('');
     $('bigMoon').querySelector('#ring').innerHTML = hasSections() ? TM.moon.ringArcs(strip.map(s => s.share), 101)
       .map(a => `<path class="ring-track" d="${a.track}"/>${a.lit ? `<path class="ring-lit" d="${a.lit}"/>` : ''}`).join('') : '';
   }
@@ -137,8 +137,9 @@
   const ORDER = { series: TM.SERIES, part: TM.FGO_PARTS, type: TM.ALL_TYPES, my: TM.store.STATUSES, official: TM.OFFICIAL, release: TM.RELEASE, english: TM.ENGLISH,
     adult: ['no', 'yes'], checked: ['yes', 'no'], score: ['10', '9', '8', '7', '6', '5', '4', '3', '2', '1', '0', 'none'] };
 
+  const minus = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6"/><path d="M4.8 8h6.4"/></svg>';
   function optionsHtml(key, counts) {
-    const chosen = state.facets[key] || [];
+    const shownBy = state.facets[key] || [], hidden = state.not[key] || [], chosen = [...shownBy, ...hidden];
     let values = [...counts.keys()];
     if (ORDER[key]) values = ORDER[key].filter(v => counts.has(v));
     else values.sort((a, b) => chosen.includes(b) - chosen.includes(a) || counts.get(b) - counts.get(a) || a.localeCompare(b));
@@ -147,7 +148,11 @@
     const total = values.length;
     if (find) values = values.filter(v => F.normalize(v).includes(find));
     else if (long && !longFacets.has(key)) values = values.slice(0, Math.max(SHORT, chosen.length));
-    return values.map(v => `<label class="opt"><input type="checkbox" data-facet="${key}" value="${esc(v)}"${chosen.includes(v) ? ' checked' : ''}><span>${esc(label(key, v))}</span><small>${num(counts.get(v))}</small></label>`).join('') +
+    return values.map(v => {
+      const name = label(key, v), off = hidden.includes(v), hint = esc(t(off ? 'opt.unhide' : 'opt.hide', { name }));
+      return `<div class="opt${off ? ' is-off' : ''}"><label><input type="checkbox" data-facet="${key}" value="${esc(v)}"${shownBy.includes(v) ? ' checked' : ''}><span>${esc(name)}</span><small>${num(counts.get(v))}</small></label>` +
+        `<button type="button" class="hide" data-hide="${key}" value="${esc(v)}" aria-pressed="${off}" aria-label="${esc(t('opt.hide', { name }))}" title="${hint}">${minus}</button></div>`;
+    }).join('') +
       (long && !find ? `<button type="button" class="link" data-long="${key}">${esc(longFacets.has(key) ? t('btn.less') : t('btn.more', { n: total }))}</button>` : '');
   }
 
@@ -155,7 +160,7 @@
     const counts = F.facetCounts(pool, state, store.all());
     const box = $('facets');
     const keep = document.activeElement && box.contains(document.activeElement)
-      ? { facet: document.activeElement.dataset.facet, value: document.activeElement.value, id: document.activeElement.id, long: document.activeElement.dataset.long } : null;
+      ? { facet: document.activeElement.dataset.facet, hide: document.activeElement.dataset.hide, value: document.activeElement.value, id: document.activeElement.id, long: document.activeElement.dataset.long } : null;
     const keys = F.facetKeys(state.mode), built = `${TM.i18n.lang} ${state.mode}`;
     if (box.dataset.built !== built) {
       const years = `<details class="facet" data-key="years"${openFacets.has('years') ? ' open' : ''}><summary>${esc(t('facet.years'))}</summary><div class="facet-body years">
@@ -169,12 +174,13 @@
     for (const k of keys) {
       const el = box.querySelector(`[data-key="${k}"]`);
       el.querySelector('.opts').innerHTML = optionsHtml(k, counts[k]);
-      const n = (state.facets[k] || []).length;
+      const n = (state.facets[k] || []).length + (state.not[k] || []).length;
       el.querySelector('.on').textContent = n ? `(${n})` : '';
     }
     for (const [id, v] of [['yearFrom', state.from], ['yearTo', state.to]]) if (document.activeElement !== $(id)) $(id).value = v || '';
     if (keep && !document.activeElement?.closest('#facets')) {
-      const again = keep.facet ? [...box.querySelectorAll(`[data-facet="${keep.facet}"]`)].find(x => x.value === keep.value) : keep.long ? box.querySelector(`[data-long="${keep.long}"]`) : null;
+      const kind = keep.facet ? 'facet' : keep.hide ? 'hide' : '';
+      const again = kind ? [...box.querySelectorAll(`[data-${kind}="${keep[kind]}"]`)].find(x => x.value === keep.value) : keep.long ? box.querySelector(`[data-long="${keep.long}"]`) : null;
       if (again) again.focus({ preventScroll: true });
     }
   }
@@ -184,8 +190,11 @@
     const chips = [];
     if (state.q) chips.push(['q', '', t('chip.search', { q: state.q })]);
     if (state.from || state.to) chips.push(['years', '', t('chip.years', { a: state.from || t('chip.any'), b: state.to || t('chip.any') })]);
-    for (const k of F.FACET_KEYS) for (const v of state.facets[k] || []) chips.push([k, v, `${tm('facet.' + k)}: ${label(k, v)}`]);
-    $('chips').innerHTML = chips.map(([k, v, text]) => `<button type="button" class="chip" data-chip="${k}" data-value="${esc(v)}" aria-label="${esc(t('chip.remove', { label: text }))}">${esc(text)}${cross}</button>`).join('') +
+    for (const k of F.FACET_KEYS) {
+      for (const v of state.facets[k] || []) chips.push([k, v, `${tm('facet.' + k)}: ${label(k, v)}`]);
+      for (const v of state.not[k] || []) chips.push([k, v, t('chip.not', { facet: tm('facet.' + k), value: label(k, v) }), true]);
+    }
+    $('chips').innerHTML = chips.map(([k, v, text, off]) => `<button type="button" class="chip${off ? ' is-off' : ''}" data-list="${off ? 'not' : 'facets'}" data-chip="${k}" data-value="${esc(v)}" aria-label="${esc(t('chip.remove', { label: text }))}">${esc(text)}${cross}</button>`).join('') +
       (chips.length > 1 ? `<button type="button" class="link" data-clear>${esc(t('btn.clear'))}</button>` : '');
   }
 
@@ -442,14 +451,7 @@
   });
 
   /* Filter events */
-  const toggleFacet = (key, value) => {
-    const cur = state.facets[key] || [];
-    const next = cur.includes(value) ? cur.filter(v => v !== value) : [...cur, value];
-    const facets = { ...state.facets };
-    if (next.length) facets[key] = next; else delete facets[key];
-    state = { ...state, facets };
-    stateChanged();
-  };
+  const toggleFacet = (key, value, list = 'facets') => { state = F.toggle(state, list, key, value); stateChanged(); };
   document.addEventListener('click', ev => { if (ev.target.closest('[data-clear]')) { clearFilters(); $('list').focus({ preventScroll: true }); } });
   $('clearAll').onclick = clearFilters;
   $('phases').addEventListener('click', ev => {
@@ -470,6 +472,8 @@
   });
   $('facets').addEventListener('input', ev => { if (ev.target.dataset.find) { facetFind[ev.target.dataset.find] = ev.target.value; drawFilters(); } });
   $('facets').addEventListener('click', ev => {
+    const hide = ev.target.closest('[data-hide]');
+    if (hide) { toggleFacet(hide.dataset.hide, hide.value, 'not'); return; }
     const k = ev.target.dataset.long;
     if (k) { longFacets.has(k) ? longFacets.delete(k) : longFacets.add(k); drawFilters(); }
   });
@@ -480,7 +484,7 @@
     const k = c.dataset.chip;
     if (k === 'q') { state = { ...state, q: '' }; $('q').value = ''; stateChanged(); }
     else if (k === 'years') { state = { ...state, from: null, to: null }; stateChanged(); }
-    else toggleFacet(k, c.dataset.value);
+    else toggleFacet(k, c.dataset.value, c.dataset.list);
     ($('chips').querySelector('button') || $('q')).focus({ preventScroll: true });
   });
   let typing = 0;
