@@ -6,6 +6,8 @@
     String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
+  const isMusic = e => e.type === 'song' || e.type === 'album';
+
   // Each facet returns the values an entry has. Values within a facet are OR-ed, facets are AND-ed.
   const FACETS = {
     series: e => [e.series],
@@ -23,19 +25,24 @@
     official: e => [e.official],
     release: e => [e.release],
     // Music has no translation to look for, so it stays out of this filter.
-    english: e => (e.type === 'song' || e.type === 'album' ? [] : [e.english || 'unknown']),
+    english: e => (isMusic(e) ? [] : [e.english || 'unknown']),
     platform: e => e.platforms,
     studio: e => e.studios,
     adult: e => [e.adult ? 'yes' : 'no'],
     checked: e => [e.verified ? 'yes' : 'no'],
   };
   const FACET_KEYS = Object.keys(FACETS);
-  // Series only means something in the full list, parts only in FGO mode.
-  const facetKeys = mode => FACET_KEYS.filter(k => k !== (mode === 'fgo' ? 'series' : 'part'));
-  const GROUPS = { all: ['year', 'series', 'type', 'none'], fgo: ['part', 'year', 'type', 'none'] };
+  // Parts only mean something in FGO mode, and series everywhere else. Music leaves out what no song or album has.
+  const NO_FACET = { all: ['part'], fgo: ['series'], music: ['part', 'director', 'english', 'platform', 'adult'] };
+  const facetKeys = mode => FACET_KEYS.filter(k => !NO_FACET[mode].includes(k));
+  // One entry per mode. The first grouping is the one it opens with.
+  const GROUPS = { all: ['year', 'series', 'type', 'none'], fgo: ['part', 'year', 'type', 'none'], music: ['series', 'year', 'type', 'none'] };
 
   const yearOf = e => (e.date ? Number(e.date.slice(0, 4)) : null);
-  const emptyState = mode => ({ mode: mode === 'fgo' ? 'fgo' : 'all', q: '', from: null, to: null, sort: 'date', dir: 'asc', group: mode === 'fgo' ? 'part' : 'year', facets: {} });
+  const emptyState = wanted => {
+    const mode = Object.hasOwn(GROUPS, wanted || '') ? wanted : 'all';
+    return { mode, q: '', from: null, to: null, sort: 'date', dir: 'asc', group: GROUPS[mode][0], facets: {} };
+  };
 
   function searchText(e) {
     if (!e._search) {
@@ -157,6 +164,10 @@
     return [...map].map(([key, list]) => ({ key, entries: list })).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
   }
 
+  // Songs and albums are counted in music mode, and everything else in the main list.
+  const musicPool = entries => entries.filter(isMusic);
+  const worksPool = entries => entries.filter(e => !isMusic(e));
+
   /* FGO mode */
 
   // What FGO mode counts: the game's stories, as released on the chosen server, and the FGO works from the main list.
@@ -189,7 +200,7 @@
   function toHash(state) {
     const base = emptyState(state.mode);
     const p = new URLSearchParams();
-    if (state.mode === 'fgo') p.set('mode', 'fgo');
+    if (state.mode !== 'all') p.set('mode', state.mode);
     for (const k of ['q', 'from', 'to', 'sort', 'dir', 'group']) if (state[k] && state[k] !== base[k]) p.set(k, state[k]);
     for (const k of FACET_KEYS) for (const v of state.facets[k] || []) p.append(k, v);
     return p.toString();
@@ -209,5 +220,5 @@
     return state;
   }
 
-  TM.filters = { normalize, FACET_KEYS, GROUPS, facetKeys, emptyState, apply, facetCounts, sortEntries, groupEntries, completion, blocks, fgoPool, nextChapter, partComplete, toHash, fromHash, yearOf };
+  TM.filters = { normalize, FACET_KEYS, GROUPS, facetKeys, emptyState, apply, facetCounts, sortEntries, groupEntries, completion, blocks, isMusic, musicPool, worksPool, fgoPool, nextChapter, partComplete, toHash, fromHash, yearOf };
 })(globalThis);

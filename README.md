@@ -12,12 +12,18 @@ To put it online, upload `index.html`, `css`, `js`, `data` and `fonts` to any st
 
 ## Fate/Grand Order mode
 
-The switch at the top left goes from **All works** to **Fate/Grand Order**, which counts the game on its own: every story chapter and event story, grouped by part, plus the manga, anime, songs and books around it.
+The switch at the top left has **All works**, **Fate/Grand Order** and **Music**. **Fate/Grand Order** counts the game on its own: every story chapter and event story, grouped by part, plus the manga, anime, songs and books around it.
 
-- The full list and its total stay the same. Chapters and events count only in this mode.
-- Works that appear in both lists share one record, so ticking one updates both.
+- Chapters and events count only in this mode.
+- The works around the game also stay in their own lists, **All works** or **Music**. They share one record, so ticking one updates both.
 - **Japan / English** chooses which release to count. Stories not out in English yet are shown but stay out of that total.
 - Only events with their own story are listed. Reruns, replays, login campaigns and battle-only events are left out, and so are the arcade game's own events.
+
+## Music
+
+**Music** holds every song, single, album and soundtrack, grouped by series, with its own total and moon. They are not in **All works** and don't count there. The songs and soundtracks of Fate/Grand Order also show in its own mode.
+
+Anything whose `type` is `song` or `album` goes there by itself. Audio dramas and radio CDs stay in **All works**.
 
 ## Your progress
 

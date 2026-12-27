@@ -81,7 +81,7 @@
     'data.export': 'Export progress', 'data.import': 'Import progress', 'data.importHint': 'Importing replaces records for the works in the file and keeps the rest.',
     'data.erase': 'Erase all progress', 'data.eraseAsk': 'Erase the status, score and notes of {n} works and FGO stories? This cannot be undone.', 'data.eraseYes': 'Erase', 'data.eraseNo': 'Keep',
     'chip.remove': 'Remove filter {label}', 'chip.search': 'Search: {q}', 'chip.years': 'Years: {a} to {b}', 'chip.any': 'any',
-    'mode.label': 'What to count', 'mode.all': 'All works', 'mode.fgo': 'Fate/Grand Order',
+    'mode.label': 'What to count', 'mode.all': 'All works', 'mode.fgo': 'Fate/Grand Order', 'mode.music': 'Music',
     'server.label': 'Count stories released in', 'server.jp': 'Japan', 'server.en': 'English',
     'fgo.site.tagline': 'Fate/Grand Order on its own: its chapters, its event stories and the works around the game.',
     'fgo.head.progress': '{done} of {total} stories and works finished',
@@ -102,6 +102,14 @@
     'msg.part': '{title} marked as finished in the full list.', 'msg.chapters': '{n} chapters finished.',
     'msg.next': 'Next up: {title}', 'msg.nextNone': 'You finished every chapter that is out.',
     'stats.byPart': 'By part',
+    'music.site.tagline': 'The songs, singles and soundtracks of TYPE-MOON works and their relatives.',
+    'music.head.progress': '{done} of {total} songs and albums finished',
+    'music.head.new': 'New moon. Finish your first song or album to light it.',
+    'music.btn.pick': 'Pick something to hear',
+    'music.btn.show': 'Show {n} results', 'music.btn.show1': 'Show 1 result',
+    'music.list.count': '{n} songs and albums shown', 'music.list.count1': '1 result shown', 'music.list.empty': 'Nothing matches these filters.',
+    'music.facet.writer': 'Lyrics', 'music.facet.artist': 'Performer', 'music.facet.studio': 'Label or studio',
+    'block.album': 'Albums and singles', 'block.song': 'Songs',
     'skip': 'Skip to the list',
   };
   const pt = {
@@ -184,7 +192,7 @@
     'data.export': 'Exportar progresso', 'data.import': 'Importar progresso', 'data.importHint': 'Importar substitui os registros das obras que estão no arquivo e mantém o resto.',
     'data.erase': 'Apagar todo o progresso', 'data.eraseAsk': 'Apagar status, nota e anotações de {n} obras e histórias de FGO? Não dá para desfazer.', 'data.eraseYes': 'Apagar', 'data.eraseNo': 'Manter',
     'chip.remove': 'Remover filtro {label}', 'chip.search': 'Busca: {q}', 'chip.years': 'Anos: {a} a {b}', 'chip.any': 'qualquer',
-    'mode.label': 'O que contar', 'mode.all': 'Todas as obras', 'mode.fgo': 'Fate/Grand Order',
+    'mode.label': 'O que contar', 'mode.all': 'Todas as obras', 'mode.fgo': 'Fate/Grand Order', 'mode.music': 'Músicas',
     'server.label': 'Contar histórias lançadas em', 'server.jp': 'Japonês', 'server.en': 'Inglês',
     'fgo.site.tagline': 'Só Fate/Grand Order: os capítulos, as histórias de evento e as obras em volta do jogo.',
     'fgo.head.progress': '{done} de {total} histórias e obras concluídas',
@@ -205,6 +213,14 @@
     'msg.part': '{title} marcada como concluída na lista completa.', 'msg.chapters': '{n} capítulos concluídos.',
     'msg.next': 'A seguir: {title}', 'msg.nextNone': 'Você concluiu todos os capítulos que já saíram.',
     'stats.byPart': 'Por parte',
+    'music.site.tagline': 'As músicas, os singles e as trilhas sonoras das obras da TYPE-MOON e seus parentes.',
+    'music.head.progress': '{done} de {total} músicas e álbuns concluídos',
+    'music.head.new': 'Lua nova. Conclua a primeira música ou o primeiro álbum para iluminá-la.',
+    'music.btn.pick': 'Escolha algo para ouvir',
+    'music.btn.show': 'Mostrar {n} resultados', 'music.btn.show1': 'Mostrar 1 resultado',
+    'music.list.count': '{n} músicas e álbuns na lista', 'music.list.count1': '1 resultado na lista', 'music.list.empty': 'Nada combina com esses filtros.',
+    'music.facet.writer': 'Letra', 'music.facet.artist': 'Intérprete', 'music.facet.studio': 'Gravadora ou estúdio',
+    'block.album': 'Álbuns e singles', 'block.song': 'Músicas',
     'skip': 'Ir para a lista',
   };
   let lang = 'en';
@@ -222,7 +238,7 @@
       if (!fgo || !wiki) return '';
       return fgo === wiki ? TM.i18n.t('site.checked', { date: show(fgo) }) : TM.i18n.t('site.checkedTwo', { fgo: show(fgo), wiki: show(wiki) });
     },
-    // FGO mode has its own wording for some keys and shares the rest.
-    modeKey: (mode, key) => (mode === 'fgo' && en['fgo.' + key] ? 'fgo.' + key : key),
+    // FGO and music mode have their own wording for some keys and share the rest.
+    modeKey: (mode, key) => (en[`${mode}.${key}`] ? `${mode}.${key}` : key),
   };
 })(globalThis);

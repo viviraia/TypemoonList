@@ -37,10 +37,15 @@
   // Everything the current mode counts and lists. All drawing reads from here.
   let pool = [], poolById = new Map();
   function refreshPool() {
-    pool = state.mode === 'fgo' ? F.fgoPool(TM.entries, TM.story, { server: prefs.server, today: today(), headings: TM.FGO_HEADINGS }) : TM.entries;
+    pool = isFgo() ? F.fgoPool(TM.entries, TM.story, { server: prefs.server, today: today(), headings: TM.FGO_HEADINGS })
+      : state.mode === 'music' ? F.musicPool(TM.entries) : F.worksPool(TM.entries);
     poolById = new Map(pool.map(e => [e.id, e]));
   }
   const isFgo = () => state.mode === 'fgo';
+  // What the strip of moons filters by. FGO and music also have a ring, and split the list by it with a count for each heading.
+  const stripField = () => (isFgo() ? 'part' : 'series');
+  const hasSections = () => state.mode !== 'all';
+  const inSections = () => hasSections() && state.group === stripField();
   const isStory = e => e.order !== undefined;
   const openRows = new Set();
   const openFacets = new Set(['type', 'my']);
@@ -119,12 +124,12 @@
     $('stars').innerHTML = pool.filter(e => store.status(e.id) === 'done').map(starFor).join('');
     moveMoon(c.share);
     $('phases').setAttribute('aria-label', tm('series.strip'));
-    const field = isFgo() ? 'part' : 'series';
+    const field = stripField();
     const chosen = state.facets[field] || [];
-    const strip = ORDER[field].map(v => ({ v, ...F.completion(pool.filter(e => e[field] === v), all) }));
+    const strip = ORDER[field].filter(v => pool.some(e => e[field] === v)).map(v => ({ v, ...F.completion(pool.filter(e => e[field] === v), all) }));
     $('phases').innerHTML = strip.map(({ v, done, total, share }) =>
       `<button type="button" class="phase" data-strip="${v}" aria-pressed="${chosen.includes(v)}" title="${esc(t('stats.of', { done, total }))}">${TM.moon.small(share)}${esc(t(`${field}.${v}`))}</button>`).join('');
-    $('bigMoon').querySelector('#ring').innerHTML = isFgo() ? TM.moon.ringArcs(strip.map(s => s.share), 101)
+    $('bigMoon').querySelector('#ring').innerHTML = hasSections() ? TM.moon.ringArcs(strip.map(s => s.share), 101)
       .map(a => `<path class="ring-track" d="${a.track}"/>${a.lit ? `<path class="ring-lit" d="${a.lit}"/>` : ''}`).join('') : '';
   }
 
@@ -156,8 +161,8 @@
       const years = `<details class="facet" data-key="years"${openFacets.has('years') ? ' open' : ''}><summary>${esc(t('facet.years'))}</summary><div class="facet-body years">
         <label>${esc(t('years.from'))}<input type="number" id="yearFrom" min="1980" max="2100" inputmode="numeric"></label>
         <label>${esc(t('years.to'))}<input type="number" id="yearTo" min="1980" max="2100" inputmode="numeric"></label></div></details>`;
-      box.innerHTML = keys.map(k => `<details class="facet" data-key="${k}"${openFacets.has(k) ? ' open' : ''}><summary>${esc(t('facet.' + k))} <span class="on"></span></summary><div class="facet-body">` +
-        (ORDER[k] ? '' : `<input type="search" class="facet-find" id="find-${k}" data-find="${k}" aria-label="${esc(t('facet.search', { facet: t('facet.' + k) }))}" placeholder="${esc(t('facet.search', { facet: t('facet.' + k) }))}" value="${esc(facetFind[k] || '')}">`) +
+      box.innerHTML = keys.map(k => `<details class="facet" data-key="${k}"${openFacets.has(k) ? ' open' : ''}><summary>${esc(tm('facet.' + k))} <span class="on"></span></summary><div class="facet-body">` +
+        (ORDER[k] ? '' : `<input type="search" class="facet-find" id="find-${k}" data-find="${k}" aria-label="${esc(t('facet.search', { facet: tm('facet.' + k) }))}" placeholder="${esc(t('facet.search', { facet: tm('facet.' + k) }))}" value="${esc(facetFind[k] || '')}">`) +
         '<div class="opts"></div></div></details>' + (k === 'score' ? years : '')).join('');
       box.dataset.built = built;
     }
@@ -179,14 +184,14 @@
     const chips = [];
     if (state.q) chips.push(['q', '', t('chip.search', { q: state.q })]);
     if (state.from || state.to) chips.push(['years', '', t('chip.years', { a: state.from || t('chip.any'), b: state.to || t('chip.any') })]);
-    for (const k of F.FACET_KEYS) for (const v of state.facets[k] || []) chips.push([k, v, `${t('facet.' + k)}: ${label(k, v)}`]);
+    for (const k of F.FACET_KEYS) for (const v of state.facets[k] || []) chips.push([k, v, `${tm('facet.' + k)}: ${label(k, v)}`]);
     $('chips').innerHTML = chips.map(([k, v, text]) => `<button type="button" class="chip" data-chip="${k}" data-value="${esc(v)}" aria-label="${esc(t('chip.remove', { label: text }))}">${esc(text)}${cross}</button>`).join('') +
       (chips.length > 1 ? `<button type="button" class="link" data-clear>${esc(t('btn.clear'))}</button>` : '');
   }
 
   /* List */
   const fact = (name, value, lang) => (value ? `<dt>${esc(t(name))}</dt><dd${lang ? ` lang="${lang}"` : ''}>${esc(value)}</dd>` : '');
-  const isMusic = e => e.type === 'song' || e.type === 'album';
+  const { isMusic } = F;
 
   const unfinishedParts = id => (TM.kids.get(id) || []).filter(k => store.status(k.id) !== 'done' && k.release !== 'upcoming' && k.release !== 'unreleased').map(k => k.id);
 
@@ -221,8 +226,8 @@
     const done = status === 'done';
     const kids = TM.kids.get(e.id) || [];
     const bits = [];
-    // Under a part heading the kind is already named, so stories show their date there instead.
-    if (state.group !== 'part' || nested) bits.push(t('type.' + e.type));
+    // Where headings already name the kind, the row starts with its date instead.
+    if (!inSections() || nested) bits.push(t('type.' + e.type));
     if (!isFgo() && state.group !== 'series' && !nested) bits.push(t('series.' + e.series));
     if (isFgo() && state.group !== 'part' && !nested) bits.push(t('part.' + e.part));
     if (e.waiting) bits.push(t('row.waiting'));
@@ -246,8 +251,8 @@
       (kids ? `<ul class="rows">${kids.map(k => rowHtml(k, children, true)).join('')}</ul>` : '') + '</li>';
   }
 
-  // Headings count everything in the part, whatever the filters hide.
-  const partOf = (part, type) => pool.filter(e => e.part === part && (!type || e.type === type));
+  // Headings count everything in the part or series, whatever the filters hide.
+  const partOf = (key, type) => pool.filter(e => e[stripField()] === key && (!type || e.type === type));
   function countText(entries) {
     const c = F.completion(entries, store.all());
     return c.total ? t('stats.of', { done: num(c.done), total: num(c.total) }) : entries.some(e => e.waiting) ? t('group.waiting') : '';
@@ -258,11 +263,12 @@
     const n = work && store.status(work) === 'done' ? openChapters(part).length : 0;
     return n ? `<span>${esc(t('part.ticked'))}</span> <button type="button" class="button" data-chapters="${part}">${esc(t('part.mark', { n: num(n) }))}</button>` : '';
   }
-  function partHtml(gr, children) {
+  const blockName = type => t((TM.i18n.text.en['block.' + type] ? 'block.' : 'type.') + type);
+  function sectionHtml(gr, children) {
     const rows = list => `<ul class="rows">${list.map(e => rowHtml(e, children, false)).join('')}</ul>`;
-    return `<section class="group part"><h2>${esc(t('partName.' + gr.key))} <small data-count="${gr.key}">${esc(countText(partOf(gr.key)))}</small></h2>
-      <p class="offer" data-offer="${gr.key}">${partOffer(gr.key)}</p>` + F.blocks(gr.entries, TM.ALL_TYPES).map(b =>
-      `<section class="block"><h3>${esc(t((TM.STORY_TYPES.includes(b.key) ? 'block.' : 'type.') + b.key))} <small data-count="${gr.key}" data-kind="${b.key}">${esc(countText(partOf(gr.key, b.key)))}</small></h3>${rows(b.entries)}</section>`).join('') + '</section>';
+    return `<section class="group part"><h2>${esc(t((isFgo() ? 'partName.' : 'series.') + gr.key))} <small data-count="${gr.key}">${esc(countText(partOf(gr.key)))}</small></h2>
+      ${isFgo() ? `<p class="offer" data-offer="${gr.key}">${partOffer(gr.key)}</p>` : ''}` + F.blocks(gr.entries, TM.ALL_TYPES).map(b =>
+      `<section class="block"><h3>${esc(blockName(b.key))} <small data-count="${gr.key}" data-kind="${b.key}">${esc(countText(partOf(gr.key, b.key)))}</small></h3>${rows(b.entries)}</section>`).join('') + '</section>';
   }
   function drawHeadings() {
     for (const el of $('results').querySelectorAll('[data-count]')) el.textContent = countText(partOf(el.dataset.count, el.dataset.kind));
@@ -280,7 +286,7 @@
       return;
     }
     const { groups, children } = F.groupEntries(shown, state, { series: TM.SERIES, part: TM.FGO_PARTS, type: TM.ALL_TYPES });
-    if (state.group === 'part') { $('results').innerHTML = groups.map(gr => partHtml(gr, children)).join(''); return; }
+    if (inSections()) { $('results').innerHTML = groups.map(gr => sectionHtml(gr, children)).join(''); return; }
     const title = k => (state.group === 'none' ? '' : k === 'unknown' ? t('row.unknownYear') : k === 'waiting' ? t('group.waiting') : state.group === 'year' ? k : t(`${state.group}.${k}`));
     $('results').innerHTML = groups.map(gr => `<section class="group">${title(gr.key) ? `<h2>${esc(title(gr.key))}</h2>` : ''}<ul class="rows">${gr.entries.map(e => rowHtml(e, children, false)).join('')}</ul></section>`).join('');
   }
@@ -450,7 +456,7 @@
     const b = ev.target.closest('[data-strip]');
     if (!b) return;
     const v = b.dataset.strip, x = $('phases').scrollLeft;
-    toggleFacet(isFgo() ? 'part' : 'series', v);
+    toggleFacet(stripField(), v);
     $('phases').scrollLeft = x;
     $('phases').querySelector(`[data-strip="${v}"]`).focus({ preventScroll: true });
   });
